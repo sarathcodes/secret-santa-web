@@ -143,7 +143,10 @@
           data-select-friend="${escapeHtml(f.id)}"
           ${f.claimed ? "disabled" : ""}
         >
-          <div class="avatar" style="background:${escapeHtml(f.color)}">${escapeHtml(initials(f.name))}</div>
+          <div class="avatar" style="background:${escapeHtml(f.color)}">
+            <img src="avatars/${escapeHtml(f.name.toLowerCase())}.jpg" alt="${escapeHtml(f.name)}" onerror="this.remove()" />
+            <span>${escapeHtml(initials(f.name))}</span>
+          </div>
           <span class="name-card-title">${escapeHtml(f.name)}</span>
           <span class="family-badge">${escapeHtml(f.familyName)}</span>
           <span class="name-card-status">${f.claimed ? "Picked &#10003;" : "Tap to unwrap"}</span>
