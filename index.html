@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Santa — Identify Yourself &amp; Unwrap</title>
+  <meta
+    name="description"
+    content="Identify yourself and unwrap your Secret Santa match privately. £10 budget, zero same-family matches, saved on the server."
+  />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b8292b'/%3E%3Crect x='6' y='13' width='20' height='13' rx='2' fill='%23fff'/%3E%3Crect x='14' y='10' width='4' height='16' fill='%23e2b455'/%3E%3Crect x='6' y='17' width='20' height='3.5' fill='%23e2b455'/%3E%3Crect x='5' y='10' width='22' height='4' rx='1.5' fill='%23f8fafc'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+            <path d="M12 8v13"></path>
+            <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+            <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Secret Santa</h1>
+          <p class="brand-subtitle">£10 budget &bull; Zero same-family matches &bull; Saved on server</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-share-url" type="button" class="btn btn-secondary btn-sm">
+          Copy Share Link
+        </button>
+        <button id="btn-toggle-sound" type="button" class="btn btn-ghost btn-sm" aria-pressed="true" title="Toggle sound effects">
+          Sound: On
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-exchange" class="panel" aria-labelledby="exchange-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="exchange-heading" class="panel-title">Who are you?</h2>
+            <p class="panel-desc">Tap your name and enter your funny Christmas code to unwrap your Secret Santa. Once unwrapped, your card locks.</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-code-login" type="button" class="btn btn-secondary btn-sm">
+              Login with Code
+            </button>
+            <button id="btn-reshuffle" type="button" class="btn btn-ghost btn-sm">
+              Organizer Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="exchange-meta-bar">
+          <div id="exchange-tags" class="exchange-tags"></div>
+          <div class="progress-wrap">
+            <div class="progress-track" aria-hidden="true">
+              <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <span id="progress-text">0 / 15 picked</span>
+          </div>
+        </div>
+
+        <div id="board-error" class="alert alert-error hidden" role="alert" style="margin-top:0;margin-bottom:16px;"></div>
+
+        <div id="selection-grid" class="selection-grid" aria-live="polite"></div>
+
+        <div id="all-done-card" class="all-done-card hidden">
+          <h3>Everyone has their Secret Santa!</h3>
+          <p>All 15 matches have been unwrapped and locked on the server. Merry Christmas!</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: PRIVACY CONFIRM & GIFT UNWRAP -->
+  <div id="reveal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div id="modal-confirm">
+        <div class="modal-eyebrow">Identify Yourself</div>
+        <h3 id="modal-title" class="modal-title">Are you Neil?</h3>
+        <p id="modal-subtitle" class="modal-text">Enter your funny Christmas code to unwrap your Secret Santa. Make sure nobody else is peeking!</p>
+        <div class="field" style="text-align:left;margin-bottom:14px;">
+          <label for="friend-code-input">Your Christmas Code</label>
+          <input id="friend-code-input" class="input" type="text" placeholder="Enter your Christmas code..." autocomplete="off" />
+        </div>
+        <div id="friend-code-error" class="alert alert-error hidden" style="margin-bottom:14px;text-align:left;"></div>
+        <div class="modal-actions">
+          <button id="btn-modal-cancel" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="btn-modal-confirm" type="button" class="btn btn-festive">Unlock &amp; Unwrap</button>
+        </div>
+      </div>
+
+      <div id="modal-unwrap" class="hidden">
+        <div id="unwrap-eyebrow" class="modal-eyebrow">Secret Santa</div>
+        <h3 id="unwrap-heading" class="modal-title">Tap the gift to unwrap!</h3>
+
+        <div class="gift-stage">
+          <button id="btn-gift-box" type="button" class="gift-trigger wiggle" aria-label="Unwrap your Secret Santa gift">
+            <svg class="gift-svg" viewBox="0 0 170 170" xmlns="http://www.w3.org/2000/svg">
+              <g class="gift-sparkles">
+                <polygon points="85,10 89,21 101,21 91,28 95,39 85,32 75,39 79,28 69,21 81,21" fill="#c69232"/>
+                <circle cx="48" cy="36" r="5" fill="#b8292b"/>
+                <circle cx="122" cy="34" r="5" fill="#164232"/>
+                <circle cx="62" cy="22" r="3.5" fill="#e5b85c"/>
+                <circle cx="110" cy="22" r="3.5" fill="#d94f4f"/>
+              </g>
+              <ellipse cx="85" cy="152" rx="56" ry="9" fill="#1b241f" opacity="0.1"/>
+              <rect x="33" y="70" width="104" height="78" rx="10" fill="#b8292b"/>
+              <rect x="33" y="70" width="104" height="12" fill="#8f1d1f" opacity="0.35"/>
+              <rect x="75" y="70" width="20" height="78" fill="#e2b455"/>
+              <rect x="33" y="102" width="104" height="16" fill="#e2b455"/>
+              <g class="gift-lid">
+                <rect x="25" y="52" width="120" height="24" rx="7" fill="#cc3336"/>
+                <rect x="75" y="52" width="20" height="24" fill="#ecc46d"/>
+                <ellipse cx="66" cy="40" rx="20" ry="11" transform="rotate(-18 66 40)" fill="#d8a23d" stroke="#f6de9c" stroke-width="2"/>
+                <ellipse cx="104" cy="40" rx="20" ry="11" transform="rotate(18 104 40)" fill="#d8a23d" stroke="#f6de9c" stroke-width="2"/>
+                <circle cx="85" cy="46" r="8" fill="#ecc46d" stroke="#f6de9c" stroke-width="2"/>
+              </g>
+            </svg>
+          </button>
+          <span id="tap-hint" class="tap-hint">Click the gift box</span>
+        </div>
+
+        <div id="match-slip" class="match-slip hidden">
+          <div class="match-label">You are Secret Santa for</div>
+          <div id="match-name" class="match-name"></div>
+          <div id="match-family" class="match-family"></div>
+          <div id="match-meta" class="match-meta"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-modal-done" type="button" class="btn btn-primary btn-lg hidden">
+            Got it! Close &amp; Keep Secret
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ORGANIZER RESHUFFLE -->
+  <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-card">
+      <div class="modal-eyebrow">Organizer Only</div>
+      <h3 id="admin-modal-title" class="modal-title">Reshuffle Secret Santa?</h3>
+      <p class="modal-text">Enter the organizer password to generate a brand-new draw and reset all picked cards.</p>
+      <div class="field" style="text-align:left;margin-bottom:14px;">
+        <label for="admin-key-input">Organizer Password</label>
+        <input id="admin-key-input" class="input" type="password" placeholder="Enter password..." />
+      </div>
+      <div id="admin-error" class="alert alert-error hidden" style="margin-bottom:14px;text-align:left;"></div>
+      <div class="modal-actions">
+        <button id="btn-admin-cancel" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="btn-admin-submit" type="button" class="btn btn-festive">Reshuffle Draw</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

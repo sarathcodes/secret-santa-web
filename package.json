@@ -1,0 +1,15 @@
+{
+  "name": "secret-santa-server",
+  "version": "1.0.0",
+  "description": "Server-backed Secret Santa web app for 5 families (£10 budget, zero same-family matches).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.41.1"
+  }
+}
