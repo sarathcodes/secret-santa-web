@@ -134,7 +134,11 @@
     el.progressFill.style.width = `${pct}%`;
     el.progressText.textContent = `${picked} / ${total} picked`;
 
-    el.selectionGrid.innerHTML = board.friends
+    const sortedFriends = board.friends
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    el.selectionGrid.innerHTML = sortedFriends
       .map(
         (f) => `
         <button
@@ -148,7 +152,6 @@
             <span>${escapeHtml(initials(f.name))}</span>
           </div>
           <span class="name-card-title">${escapeHtml(f.name)}</span>
-          <span class="family-badge">${escapeHtml(f.familyName)}</span>
           <span class="name-card-status">${f.claimed ? "Picked &#10003;" : "Tap to unwrap"}</span>
         </button>
       `
